@@ -3,12 +3,17 @@ from sqlalchemy.orm import Session
 from src.database.connection import get_db
 from src.database.models import User
 from src.schemas.user import UserCreate, UserLogin, UserResponse
-from src.utils.security import get_password_hash, verify_password, get_current_user_id
+from src.utils.security import (
+    get_password_hash,
+    verify_password,
+    create_access_token,
+    get_current_user_id
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(payload: UserCreate, db: Session = Depends(get_db)):
+async def register(payload: UserCreate, response: Response, db: Session = Depends(get_db)):
     # Check if user exists
     user = db.query(User).filter(User.email == payload.email).first()
     if user:
@@ -23,12 +28,34 @@ async def register(payload: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_user)
 
+    # Generate genuine signed JWT
+    access_token = create_access_token(data={"sub": str(new_user.id), "email": new_user.email})
+
+    # Set secure cookie
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        samesite="lax",
+        path="/"
+    )
+    response.set_cookie(
+        key="user_id",
+        value=str(new_user.id),
+        httponly=True,
+        samesite="lax",
+        path="/"
+    )
+
     return {
         "message": "User registered successfully",
         "user": {
             "id": new_user.id,
             "email": new_user.email
-        }
+        },
+        "token": access_token,
+        "access_token": access_token,
+        "token_type": "bearer"
     }
 
 @router.post("/login")
@@ -40,7 +67,17 @@ async def login(payload: UserLogin, response: Response, db: Session = Depends(ge
             detail="Invalid email or password"
         )
 
+    # Generate genuine signed JWT
+    access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
+
     # Set cookie for session / browser support
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        samesite="lax",
+        path="/"
+    )
     response.set_cookie(
         key="user_id",
         value=str(user.id),
@@ -55,12 +92,15 @@ async def login(payload: UserLogin, response: Response, db: Session = Depends(ge
             "id": user.id,
             "email": user.email
         },
-        "token": str(user.id)
+        "token": access_token,
+        "access_token": access_token,
+        "token_type": "bearer"
     }
 
 @router.post("/logout")
 @router.get("/logout")
 async def logout(response: Response):
+    response.delete_cookie(key="access_token", path="/")
     response.delete_cookie(key="user_id", path="/")
     return {"message": "Logged out successfully"}
 

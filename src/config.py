@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_port: int = 8000
     secret_key: str = "supersecretkey"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
     
     database_url: str = f"sqlite:///{DEFAULT_DB_FILE}"
     
