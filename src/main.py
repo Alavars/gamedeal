@@ -7,13 +7,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from src.config import settings
-from src.database.connection import engine
-from src.database.models import Base
+from src.database.connection import init_db
 from src.services.scheduler import start_scheduler, stop_scheduler
 from src.routes import deals, auth, wishlist
 
-# Create DB tables
-Base.metadata.create_all(bind=engine)
+# Create DB tables and ensure schema compatibility
+init_db()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
