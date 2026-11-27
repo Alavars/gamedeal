@@ -31,7 +31,6 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 # Copy source code
 COPY src/ ./src/
-COPY templates/ ./templates/
 
 # Ensure directories for SQLite database and static assets
 RUN mkdir -p /app/data /app/static
