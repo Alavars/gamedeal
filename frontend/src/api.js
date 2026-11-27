@@ -107,6 +107,12 @@ export const api = {
     return res.json();
   },
 
+  async getGameHistory(gameId) {
+    const res = await fetch(`${API_BASE}/deals/${gameId}/history`);
+    if (!res.ok) throw new Error('Failed to fetch price history');
+    return res.json();
+  },
+
   // Wishlist
   async getWishlist() {
     const res = await fetch(`${API_BASE}/wishlist`, {
@@ -114,6 +120,15 @@ export const api = {
       credentials: 'include',
     });
     if (!res.ok) throw new Error('Failed to fetch wishlist');
+    return res.json();
+  },
+
+  async getWishlistAnalytics() {
+    const res = await fetch(`${API_BASE}/wishlist/analytics`, {
+      headers: getHeaders(),
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Failed to fetch wishlist analytics');
     return res.json();
   },
 

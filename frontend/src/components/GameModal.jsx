@@ -64,6 +64,7 @@ export default function GameModal({
   const gameInfo = data?.game?.info;
   const deals = data?.game?.deals || [];
   const stats = data?.stats || {};
+  const history = data?.history || [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -144,9 +145,23 @@ export default function GameModal({
             {/* Price Analytics Card */}
             {stats && Object.keys(stats).length > 0 && (
               <div className="p-6 bg-zinc-950/70 border-b border-zinc-800">
-                <div className="flex items-center gap-2 text-zinc-200 font-bold mb-3">
-                  <TrendingDown className="w-5 h-5 text-zinc-400" />
-                  <span>Market Analytics</span>
+                <div className="flex items-center justify-between gap-2 text-zinc-200 font-bold mb-3">
+                  <div className="flex items-center gap-2">
+                    <TrendingDown className="w-5 h-5 text-zinc-400" />
+                    <span>Market Analytics</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium">
+                    {stats.best_store && (
+                      <span className="px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700">
+                        Best: {stats.best_store}
+                      </span>
+                    )}
+                    {stats.price_trend && (
+                      <span className="px-2.5 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800 capitalize">
+                        Trend: {stats.price_trend}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="bg-zinc-900 p-2.5 rounded-xl border border-zinc-800">
@@ -156,9 +171,9 @@ export default function GameModal({
                     </p>
                   </div>
                   <div className="bg-zinc-900 p-2.5 rounded-xl border border-zinc-800">
-                    <span className="text-xs text-zinc-400">Average Price</span>
+                    <span className="text-xs text-zinc-400">Median / Avg</span>
                     <p className="text-lg font-bold text-zinc-200">
-                      ${stats.avg_price?.toFixed(2) || 'N/A'}
+                      ${stats.median_price?.toFixed(2) || stats.avg_price?.toFixed(2) || 'N/A'}
                     </p>
                   </div>
                   <div className="bg-zinc-900 p-2.5 rounded-xl border border-zinc-800">
@@ -173,6 +188,33 @@ export default function GameModal({
                       ${stats.max_price?.toFixed(2) || 'N/A'}
                     </p>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Recorded Price History */}
+            {history.length > 0 && (
+              <div className="px-6 py-4 bg-zinc-900/50 border-b border-zinc-800">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    Tracked Price History ({history.length})
+                  </span>
+                  {stats.historical_min !== null && stats.historical_min !== undefined && (
+                    <span className="text-xs text-zinc-400">
+                      Tracked Low: <strong className="text-zinc-200">${stats.historical_min.toFixed(2)}</strong>
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {history.slice(-6).map((point) => (
+                    <div
+                      key={point.id}
+                      className="flex-none bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs"
+                    >
+                      <div className="font-bold text-white">${Number(point.price).toFixed(2)}</div>
+                      <div className="text-zinc-500 truncate max-w-[110px]">{point.store_name}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
