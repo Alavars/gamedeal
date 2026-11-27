@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from src.config import settings
 from src.database.connection import engine
 from src.database.models import Base
-from src.services.scheduler import start_scheduler
+from src.services.scheduler import start_scheduler, stop_scheduler
 from src.routes import deals, auth, wishlist
 
 # Create DB tables
@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI):
     start_scheduler()
     yield
     # Shutdown
-    pass
+    stop_scheduler()
 
 app = FastAPI(
     title=settings.app_name,
@@ -80,10 +80,12 @@ async def root(request: Request):
             "deals": {
                 "top": "GET /deals/top",
                 "search": "GET /deals/search?query={title}",
-                "details": "GET /deals/{game_id}"
+                "details": "GET /deals/{game_id}",
+                "history": "GET /deals/{game_id}/history"
             },
             "wishlist": {
                 "list": "GET /wishlist",
+                "analytics": "GET /wishlist/analytics",
                 "add": "POST /wishlist/add",
                 "remove": "DELETE /wishlist/{wishlist_id}",
                 "update": "PUT /wishlist/{wishlist_id}",

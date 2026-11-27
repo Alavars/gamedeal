@@ -2,12 +2,13 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from src.database.connection import get_db
-from src.database.models import User, Game, Wishlist
+from src.database.models import User, Game, Wishlist, PriceHistory
 from src.schemas.wishlist import (
     WishlistAddRequest,
     WishlistUpdateRequest,
     WishlistItemResponse,
 )
+from src.services.analytics import calculate_wishlist_summary
 from src.utils.security import get_current_user_id
 
 router = APIRouter(prefix="/wishlist", tags=["wishlist"])
@@ -20,6 +21,27 @@ async def get_wishlist(
 ):
     items = db.query(Wishlist).filter(Wishlist.user_id == user_id).all()
     return items
+
+
+@router.get("/analytics")
+async def get_wishlist_analytics(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    """Computes summary analytics across the authenticated user's wishlist."""
+    items = db.query(Wishlist).filter(Wishlist.user_id == user_id).all()
+    latest_prices = {}
+    for item in items:
+        latest = (
+            db.query(PriceHistory)
+            .filter(PriceHistory.game_id == item.game_id)
+            .order_by(PriceHistory.recorded_at.desc())
+            .first()
+        )
+        if latest:
+            latest_prices[item.game_id] = latest.price
+
+    return calculate_wishlist_summary(items, latest_prices)
 
 @router.post("/add", status_code=status.HTTP_201_CREATED)
 async def add_to_wishlist(
