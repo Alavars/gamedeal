@@ -1,216 +1,152 @@
-# GameDealPulse 🎮
+# Semestrálny projekt – Programovanie v Pythone
 
-> **GameDealPulse** is a modern video game deal aggregator and price tracking platform. It monitors video game discounts across 30+ digital storefronts (Steam, Epic Games Store, GOG, Humble Bundle, Fanatical, etc.) and provides automated email alerts when games reach a user's desired target price.
-
-The user interface features a sleek dark monochrome cyberpunk theme, smooth animations, resilient image fallbacks, and the interactive **Originkit "Two Reaching Hands"** artwork backdrop.
-
----
-
-## ⚡ Key Features
-
-- **🔍 Real-Time Game Deal Search**: Instant multi-store deal aggregation powered by the CheapShark API with direct store links and Steam CDN artwork support.
-- **⭐ Personalized Wishlist**: Save favorite games and set custom purchase price targets (*Target Price Alert*).
-- **📧 Automated Price Drop Notifications**: Integrated with [Resend](https://resend.com) to automatically dispatch email notifications when deals drop below your target price.
-- **🛡️ Built-in Mock Email Mode**: If no Resend API key is provided, the application runs in a safe **Mock Mode** (logging alerts directly to the console) — the project works immediately after cloning without requiring third-party registration!
-- **📊 Deal Analytics & Statistics**: Calculates discount percentages, compares pricing across stores, and displays the all-time lowest historical price for every game.
-- **🔐 Secure User Authentication**: User registration and login with bcrypt password hashing and stateless JWT bearer token authentication.
-- **🎨 Dark Monochrome UI**: Built with React 19, Tailwind CSS, Lucide icons, and Canvas API animations with reactive depth-of-field blur on search.
+**Študent:** Kyrylo Sushyi (`ks615yf`)  
+**Názov projektu:** GameDealPulse – Sledovač zliav a cenovej histórie videohier  
+**Predmet:** Programovanie v Pythone 2026/2027 (KPI FEI TUKE)  
+**Zadanie predmetu:** https://marek-horvath.github.io/python/projekt/
 
 ---
 
-## 🛠️ Technology Stack
+## O projekte
 
-- **Backend**: Python 3.10+, [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy](https://www.sqlalchemy.org/) ORM, SQLite, [HTTPX](https://www.python-httpx.org/), [Pydantic Settings](https://docs.pydantic.dev/).
-- **Frontend**: [React 19](https://react.dev/), [Vite](https://vitejs.dev/), [Tailwind CSS](https://tailwindcss.com/), [Lucide React](https://lucide.dev/), Canvas API.
-- **External Services**:
-  - [CheapShark API](https://apidocs.cheapshark.com/): Free public gaming deal API (no key or registration needed).
-  - [Resend](https://resend.com/): Transactional email delivery service.
+### Krátky popis
+
+**GameDealPulse** je webová aplikácia a analytický nástroj v jazyku Python na vyhľadávanie, porovnávanie a dlhodobé sledovanie cien videohier naprieč viac ako 30 digitálnymi obchodmi (Steam, GOG, Epic Games Store, Humble Bundle, Fanatical a pod.). Projekt rieši problém roztrieštenosti zliav medzi rôznymi platformami tým, že agreguje aktuálne ponuky, ukladá lokálnu cenovú históriu v SQLite a automaticky upozorňuje používateľa e-mailom, ak cena hry klesne pod jeho cieľovú hranicu.
+
+### Aktuálna funkcionalita
+
+- **Vyhľadávanie a agregácia zliav v reálnom čase:** Asynchrónny klient pre CheapShark API s normalizáciou obálok cez Steam CDN.
+- **Lokálna databáza, kešovanie a história cien:** Ukladanie používateľov, zoznamu želaní (`Wishlist`), lokálnej keše API odpovedí (`GameCache`) a časových snímok cien (`PriceHistory`) v SQLite, vďaka čomu aplikácia funguje spoľahlivo aj pri výpadku siete alebo rate-limite.
+- **Analytika trhu a trendov:** Výpočet minimálnej, mediánovej a priemernej ceny, cenového rozptylu, najvýhodnejšieho obchodu a trendu vývoja ceny (`dropping` / `rising` / `stable`) pomocou `pandas`.
+- **Bezpečná autentifikácia:** Registrácia a prihlásenie používateľov s `bcrypt` hashovaním hesiel a bezstavovými JWT tokenmi (`PyJWT`).
+- **Automatizované notifikácie na pozadí:** Periodický plánovač (`APScheduler`) sleduje aktívne položky vo wishliste a odosiela HTML upozornenia cez Resend API (alebo do konzoly v bezpečnom **Mock režime**, ak nie je nastavený API kľúč).
+- **Webové používateľské rozhranie (SPA):** Predkompilovaný React + Vite frontend (`frontend/dist/`) priamo obsluhovaný serverom FastAPI bez potreby inštalovať Node.js pri spustení.
+
+### Plánovaná funkcionalita (ďalší rozvoj)
+
+- Grafická vizualizácia dlhodobej cenovej krivky v detaile hry (interaktívny graf z `/deals/{game_id}/history`).
+- Export sledovaných hier a analytických prehľadov do CSV/JSON pre osobné štatistiky používateľa.
+- Príprava finálnej technickej dokumentácie v PDF (10–15 strán) a 5-minútovej videoprezentácie.
+
+### Použité technologické oblasti
+
+1. **Webový backend a REST API (`FastAPI`, `Uvicorn`, `Pydantic`):** Hlavná aplikačná vrstva poskytujúca REST endpointy pre autentifikáciu (`/auth`), vyhľadávanie a históriu zliav (`/deals`), správu wishlistu (`/wishlist`) a automatickú OpenAPI dokumentáciu (`/docs`), ako aj servírovanie statickej webovej aplikácie.
+2. **Databáza a ORM (`SQLAlchemy`, `SQLite`):** Relačné modely `User`, `Game`, `Wishlist`, `PriceHistory` a `GameCache` zabezpečujúce perzistenciu používateľských dát, lokálnu cenovú históriu a odolnosť voči výpadkom externého API.
+3. **HTTP a externé API (`httpx`):** Asynchrónna komunikácia s verejným API CheapShark a e-mailovou službou Resend s ošetrením timeoutov a fallbackom do lokálnej keše.
+4. **Automatizácia a plánovanie úloh na pozadí (`APScheduler`):** Periodická úloha (`check_prices_job`), ktorá pravidelne kontroluje ceny sledovaných hier, ukladá nové cenové snímky do `PriceHistory` a spúšťa e-mailové notifikácie.
+5. **Spracovanie a analýza dát (`pandas`):** Výpočet štatistických metrík naprieč obchodmi (medián, priemer, smerodajná odchýlka cien, maximálna zľava) a časová analýza cenového trendu nad záznamami z `PriceHistory` a súhrn wishlistu (`/wishlist/analytics`).
 
 ---
 
-## 📋 Prerequisites
+## Inštalácia a spustenie
 
-Before running the application, ensure you have the following installed on your machine:
-- **Python**: version `3.10` or higher ([python.org](https://www.python.org/))
-- **Node.js**: version `18.x` or higher and `npm` ([nodejs.org](https://nodejs.org/))
-- **Git** ([git-scm.com](https://git-scm.com/))
+> [!NOTE]
+> Skompilovaný frontend (`frontend/dist/`) je už súčasťou repozitára. Na spustenie celej aplikácie vrátane webového rozhrania **stačí iba Python 3.10+** (Node.js nie je potrebný).
 
----
-
-## 🚀 Step-by-Step Installation & Setup
-
-### 1. Clone the Repository
+### 1. Klonovanie repozitára
 
 ```bash
-git clone https://github.com/Alavars/gamedeal.git
-cd gamedeal
+git clone git@git.kpi.fei.tuke.sk:python/2026/kyrylo-sushyi.git
+cd kyrylo-sushyi
 ```
 
----
+### 2. Vytvorenie virtuálneho prostredia a inštalácia závislostí
 
-### 2. Configure Python Virtual Environment
-
-Create and activate a virtual environment, then install Python dependencies:
-
-#### On Windows:
+#### Windows (PowerShell):
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-#### On Linux / macOS:
+#### Linux / macOS:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### 3. Spustenie aplikácie (jedným príkazom)
+
+Skript `run.py` automaticky vytvorí predvolený `.env` z `.env.example` (ak ešte neexistuje), inicializuje SQLite databázu v `data/app.db` a spustí server:
+
+```bash
+python run.py
+```
+
+Alebo priamo cez `uvicorn`:
+
+```bash
+python -m uvicorn src.main:app --port 8000
+```
+
+Po spustení otvorte v prehliadači:
+- **Webová aplikácia:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- **Swagger / OpenAPI dokumentácia:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
 ---
 
-### 3. Environment Variables Configuration (`.env`)
+## Základné použitie a testovanie
 
-Copy the provided `.env.example` file to create your own `.env`:
+1. Na hlavnej stránke sa zobrazia najvýhodnejšie aktuálne zľavy a vyhľadávací panel (zadajte aspoň 3 znaky, napr. `Witcher` alebo `Cyberpunk`).
+2. Kliknutím na kartu hry sa otvorí detail s porovnaním cien naprieč obchodmi, štatistikami trhu a lokálne zaznamenanou históriou cien.
+3. Po registrácii/prihlásení je možné hru pridať do wishlistu s cieľovou cenou a otestovať odoslanie upozornenia (v konzole servera v Mock režime, alebo cez Resend pri nastavení `RESEND_API_KEY` v `.env`).
 
-#### On Windows (PowerShell or CMD):
-```powershell
-copy .env.example .env
-```
+### Spustenie automatizovaných testov
 
-#### On Linux / macOS:
+Testy sú plne izolované (používajú in-memory SQLite databázu a mockované externé HTTP volania, takže bežia rýchlo aj offline):
+
 ```bash
-cp .env.example .env
+pytest -v
 ```
 
-#### Environment Variables Explanation:
+---
+
+## Konfigurácia (`.env`) a bezpečnosť
+
+Voliteľné premenné prostredia sú zdokumentované v [`.env.example`](.env.example):
 
 ```env
-# Application Settings
 APP_NAME=GameDealPulse
 APP_ENV=development
 APP_PORT=8000
 SECRET_KEY=change_this_to_a_secure_random_key_for_jwt_session
-
-# Database (SQLite is created automatically in ./data/app.db)
 DATABASE_URL=sqlite:///./data/app.db
-
-# CheapShark API (Public API - NO KEY REQUIRED)
 CHEAPSHARK_BASE_URL=https://www.cheapshark.com/api/1.0
-
-# Email Alerts (OPTIONAL)
 RESEND_API_KEY=your_resend_api_key_here
 SENDER_EMAIL=onboarding@resend.dev
 ```
 
-> [!TIP]
-> **Do I need external API keys to test this project?**
-> - **CheapShark API**: **No API key required!** It is a free, open public API.
-> - **Resend API**: **Optional!** If you want real emails delivered to your inbox, get a free key from [resend.com](https://resend.com) (starts with `re_`). If left blank or as default, the application automatically enters **Mock Mode** and prints all email alerts to the server console.
+- **Tajné údaje:** Súbor `.env` a lokálne databázy `*.db` sú vylúčené v `.gitignore`.
+- **Heslá a tokeny:** Heslá sú hashované pomocou `bcrypt`; autentifikácia využíva podpísané JWT tokeny.
 
 ---
 
-### 4. Install Frontend Dependencies & Build
-
-Install the frontend packages and compile the production client bundle:
-
-```bash
-cd frontend
-npm install
-npm run build
-cd ..
-```
-
----
-
-### 5. Run the Application
-
-Start the FastAPI application. The backend automatically serves the compiled React single-page application at the root URL:
-
-```bash
-python -m uvicorn src.main:app --reload --port 8000
-```
-
-Open your browser and navigate to:
-👉 **[http://127.0.0.1:8000](http://127.0.0.1:8000)**
-
----
-
-## 💻 Frontend Development Mode (Optional)
-
-If you wish to make live modifications to the React UI with Hot Module Replacement (HMR):
-
-1. Keep the FastAPI server running on port `8000`:
-   ```bash
-   python -m uvicorn src.main:app --reload --port 8000
-   ```
-2. In a separate terminal, launch the Vite development server:
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-3. Open **[http://localhost:5173](http://localhost:5173)** in your browser (Vite dev server proxies API calls to FastAPI).
-
----
-
-## 🧪 Running Automated Tests
-
-To run the automated API test suite (tests health check, CORS, authentication register/login, deal search, and wishlist CRUD):
-
-```bash
-python tests/test_api_endpoints.py
-```
-
----
-
-## 📁 Project Structure
+## Štruktúra projektu
 
 ```text
-gamedeal/
+kyrylo-sushyi/
 ├── src/
-│   ├── database/             # SQLAlchemy connection & models (User, Game, WishlistItem)
-│   ├── routes/               # FastAPI route controllers
-│   │   ├── auth.py           # User registration, login, and JWT /auth/me
-│   │   ├── deals.py          # CheapShark search, top deals, game details
-│   │   └── wishlist.py       # Wishlist CRUD and test alert trigger
-│   ├── schemas/              # Pydantic data validation schemas
-│   ├── services/             # Core business logic
-│   │   ├── cheapshark.py     # CheapShark API client with Steam CDN normalization
-│   │   ├── mailer.py         # Resend email dispatcher with mock fallback
-│   │   ├── scheduler.py      # Automated price tracking background task
-│   │   └── analytics.py      # Price metrics and discount calculations
-│   ├── utils/                # Password hashing (bcrypt) and JWT token helpers
-│   ├── config.py             # Pydantic Settings configuration loader
-│   └── main.py               # FastAPI entry point & static SPA mounting
-├── frontend/                 # React 19 + Vite Single Page Application
-│   ├── src/
-│   │   ├── components/       # UI components (GameCard, GameModal, Wishlist, Artwork)
-│   │   │   ├── originkit/    # Two Reaching Hands generative canvas component
-│   │   │   ├── GameCard.jsx  # Deal card with price badge and direct store link
-│   │   │   ├── GameImage.jsx # Resilient cover image with Gamepad fallback
-│   │   │   └── GameModal.jsx # Comprehensive game analytics & price history modal
-│   │   ├── api.js            # Axios/Fetch API client with auth token interceptor
-│   │   └── App.jsx           # Main React root application
-│   ├── package.json          # Frontend dependencies
-│   └── vite.config.js        # Vite bundler configuration
-├── data/                     # Local SQLite database directory (git-ignored)
-├── tests/                    # Automated test suites
-├── .env.example              # Template environment configuration file
-├── .gitignore                # Git ignore rules for secrets and build artifacts
-├── requirements.txt          # Python dependencies
-└── README.md                 # English documentation & quickstart guide
+│   ├── database/             # SQLAlchemy modely (User, Game, Wishlist, PriceHistory, GameCache)
+│   ├── routes/               # FastAPI routery (/auth, /deals, /wishlist)
+│   ├── schemas/              # Pydantic validačné schémy
+│   ├── services/             # CheapShark klient, price_tracker (keš a história), analytics (pandas), mailer, scheduler
+│   ├── utils/                # Bcrypt a JWT bezpečnostné helpery
+│   ├── config.py             # Konfigurácia cez Pydantic Settings
+│   └── main.py               # Vstupný bod FastAPI a pripojenie SPA
+├── frontend/                 # React 19 + Vite zdrojový kód a predkompilovaný výstup v dist/
+├── tests/                    # Jednotkové a integračné pytest testy (offline)
+├── run.py                    # Jednopríkazový spúšťač aplikácie
+├── Dockerfile                # Multi-stage Docker build (Node + Python)
+├── .env.example              # Šablóna premenných prostredia
+├── requirements.txt          # Python závislosti
+└── README.md                 # Dokumentácia projektu
 ```
 
 ---
 
-## 🔒 Security & Privacy
+## Zdroje a použité nástroje
 
-- **API Keys & Secrets**: The `.env` file and all sensitive credentials are listed in `.gitignore` and excluded from source control.
-- **Password Security**: Passwords are never stored in plaintext; they are hashed using `bcrypt`.
-- **Stateless Auth**: User sessions are authenticated via stateless JWT (JSON Web Tokens).
-- **SQLite Database**: Local database files (`*.db`) are ignored by Git to avoid leaking personal data.
-
----
-
-## 📄 License
-
-This project is created for educational and demonstration purposes. All game data, titles, and trademarks are property of their respective publishers and storefronts.
+- **Externé API a dokumentácia:** [CheapShark API Docs](https://apidocs.cheapshark.com/), [Resend API Docs](https://resend.com/docs)
+- **Frameworky a knižnice:** FastAPI, SQLAlchemy, Pydantic, HTTPX, Pandas, APScheduler, PyJWT, Bcrypt, React, Vite, Tailwind CSS
+- **AI nástroje:** Pri návrhu štruktúry testov, refaktoringu analytiky a vylepšeniach dokumentácie boli ako pomocný nástroj využité AI asistenti (Antigravity / LLM), pričom všetok kód bol overený a otestovaný.
