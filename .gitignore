@@ -13,10 +13,9 @@ venv/
 env/
 ENV/
 
-# Node / React Dependencies & Build outputs
+# Node / React Dependencies (frontend/dist/ is tracked so Python server serves UI out-of-the-box)
 frontend/node_modules/
 node_modules/
-frontend/dist/
 .npm
 npm-debug.log*
 
